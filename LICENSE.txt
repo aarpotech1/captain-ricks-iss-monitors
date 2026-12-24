@@ -41,3 +41,6 @@ Inventor: AARPOTECH, Lansing, Michigan
 Business: AARPOTECH (est. 2002)
 Design motto: "What it wants to be."
 Recorded: December 23, 2026
+
+
+FINE PRINT -- FCC COMPLIANT: This program transmits nothing and emits no radio signal of its own -- it only reads published data and the station's own NASA streams by link.
