@@ -6,7 +6,7 @@ PRODUCT NAME
 Captain Rick's ISS Monitors
 
 PRICE
-$1
+$0.99
 
 COVER
 captain-rick-in-the-chair-small.jpg — Captain Rick in the
@@ -15,7 +15,7 @@ the Captain's word).
 
 SUMMARY (short line for the store shelf)
 Watch the space station live — her position, NASA's own live
-feed, the crew aboard, and her next pass over your house. $1.
+feed, the crew aboard, and her next pass over your house. $0.99.
 
 DESCRIPTION
 Captain Rick's International Space Station Monitors, by

@@ -39,5 +39,5 @@ deleting the button. Nothing installs itself.
 
 TERMS
 -----
-The ISS Monitors are $1. The button form rides with the program;
+The ISS Monitors are $0.99. The button form rides with the program;
 it is not a second purchase. Updates are free and automatic.

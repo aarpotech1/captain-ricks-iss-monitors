@@ -82,7 +82,7 @@ install record's list.
 
 TERMS
 -----
-Price: $1. Under the AARPOTECH Attribution License (LICENSE.txt).
+Price: $0.99. Under the AARPOTECH Attribution License (LICENSE.txt).
 Updates are FREE and AUTOMATIC — the update-package system
 (updater.py): packages are checked, checksum-verified, and
 applied on their own; a tampered package is refused whole.

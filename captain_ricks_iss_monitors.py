@@ -30,7 +30,7 @@ Run:  python3 captain_ricks_iss_monitors.py            (live report)
       python3 captain_ricks_iss_monitors.py selftest   (bench self-test)
 
 Licensed under the AARPOTECH Attribution License (LICENSE.txt).
-Price: $1. Updates are free and automatic (updater.py).
+Price: $0.99. Updates are free and automatic (updater.py).
 """
 
 import json
