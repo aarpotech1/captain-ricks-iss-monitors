@@ -1,0 +1,5 @@
+{
+  "program": "captain-ricks-iss-monitors",
+  "note": "The house update index. Each entry names one update package on the house shelf (aarpotech1 GitHub), in the order it applies. Packages are free.",
+  "packages": []
+}

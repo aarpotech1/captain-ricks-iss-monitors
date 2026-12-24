@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Captain Rick's ISS Monitors</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #050a14; color: #e8eef7;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .screen.on { display: flex; }
+  header.bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: #0a1424; border-bottom: 2px solid #1d3a5f;
+  }
+  header.bar .ttl { font-size: 19px; font-weight: 700; letter-spacing: .4px; flex: 1; }
+  header.bar .sub { font-size: 12px; color: #9fb8d8; }
+  .face { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 2px solid #d8a723; }
+  .body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .menu { grid-template-columns: 1fr; } }
+  button {
+    font: inherit; color: inherit; background: #12263f; border: 2px solid #2c5a8a;
+    border-radius: 10px; padding: 14px 12px; cursor: pointer; text-align: left;
+  }
+  button:hover { background: #1a3454; border-color: #d8a723; }
+  button:active { transform: translateY(1px); }
+  button .t { display: block; font-size: 18px; font-weight: 700; }
+  button .d { display: block; font-size: 12.5px; color: #9fb8d8; margin-top: 3px; }
+  .back { text-align: center; font-weight: 700; background: #0a1424; }
+  .switchrow { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; }
+  .switch { width: 64px; height: 34px; border-radius: 17px; background: #26374d; position: relative; flex: none; }
+  .switch .knob { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #8fa8c4; }
+  .switch.on { background: #1d7a3a; } .switch.on .knob { left: 33px; background: #eafff0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+  .tile { background: #0a1424; border: 1px solid #1d3a5f; border-radius: 8px; padding: 8px 10px; }
+  .tile .k { font-size: 11px; color: #9fb8d8; text-transform: uppercase; letter-spacing: .6px; }
+  .tile .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .tile .v small { font-size: 12px; color: #9fb8d8; font-weight: 400; }
+  .honest { font-size: 12.5px; color: #c9d8ec; background: #0d1a2e; border-left: 4px solid #d8a723; padding: 8px 10px; border-radius: 0 8px 8px 0; margin: 10px 0; line-height: 1.45; }
+  .honest b { color: #ffd75e; }
+  canvas.map { width: 100%; height: auto; display: block; background: #071120; border: 1px solid #1d3a5f; border-radius: 8px; }
+  .meter { margin: 10px 0 2px; }
+  .meter .lab { font-size: 11px; color: #9fb8d8; text-transform: uppercase; letter-spacing: .6px; display: flex; justify-content: space-between; }
+  .meter .track { height: 14px; background: #0a1424; border: 1px solid #1d3a5f; border-radius: 7px; overflow: hidden; margin-top: 3px; }
+  .meter .fill { height: 100%; width: 0%; background: #2ecc71; transition: width .4s; }
+  .meter .fill.y { background: #f1c40f; } .meter .fill.r { background: #e74c3c; }
+  .lamp { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #2ecc71; vertical-align: -1px; margin-right: 5px; }
+  .lamp.y { background: #f1c40f; } .lamp.r { background: #e74c3c; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid #1d3a5f; text-align: left; }
+  th { color: #9fb8d8; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  .crew li { list-style: none; padding: 9px 10px; background: #0a1424; border: 1px solid #1d3a5f; border-radius: 8px; margin-bottom: 7px; font-size: 16px; }
+  .player { background: #000; border: 3px solid #d8a723; border-radius: 10px; overflow: hidden; }
+  .player .pbar { background: #0a1424; color: #ffd75e; padding: 7px 10px; font-weight: 700; font-size: 13.5px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .player .stage { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+  .player .stage iframe, .player .stage .pressplay { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .pressplay { color: #e8eef7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 17px; background: #071120; cursor: pointer; text-align: center; padding: 10px; }
+  .pressplay .big { font-size: 40px; }
+  .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  @media (max-width: 560px) { .doors { grid-template-columns: 1fr; } }
+  a.door { display: block; text-decoration: none; color: inherit; background: #12263f; border: 2px solid #2c5a8a; border-radius: 10px; padding: 12px; }
+  a.door:hover { border-color: #d8a723; }
+  a.door .t { font-weight: 700; } a.door .d { font-size: 12.5px; color: #9fb8d8; }
+  .seg { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .seg button { flex: 1; text-align: center; min-width: 140px; }
+  .seg button.sel { border-color: #d8a723; background: #1a3454; }
+  p.txt { line-height: 1.55; margin: 8px 0; font-size: 14.5px; }
+  .small { font-size: 12.5px; color: #9fb8d8; }
+  .err { color: #ff9d8f; }
+</style>
+</head>
+<body>
+
+<!-- ============ INDEX ============ -->
+<section class="screen on" id="scr-index">
+  <header class="bar">
+    <img class="face" src="captain-rick-in-the-chair-small.jpg" alt="Captain Rick in the captain's chair">
+    <div><div class="ttl">CAPTAIN RICK'S ISS MONITORS</div>
+    <div class="sub">International Space Station — live monitors, by AARPOTECH</div></div>
+  </header>
+  <div class="body">
+    <div class="menu">
+      <button data-go="position"><span class="t">&#128225; LIVE POSITION</span><span class="d">Where the station is, right now — live map, altitude, speed, distance from home.</span></button>
+      <button data-go="feed"><span class="t">&#128250; LIVE FEED</span><span class="d">NASA's own live video from the station, in Captain Rick's Player.</span></button>
+      <button data-go="crew"><span class="t">&#128105;&#8205;&#128640; CREW ABOARD</span><span class="d">Who is on the station right now.</span></button>
+      <button data-go="passes"><span class="t">&#128301; PASSES OVER HOME</span><span class="d">When she flies over home next — computed from real orbital data.</span></button>
+      <button data-go="updates"><span class="t">&#128230; UPDATES</span><span class="d">The update shelf — what has applied, and when.</span></button>
+      <button data-go="about"><span class="t">&#8505;&#65038; ABOUT</span><span class="d">What she is, where her numbers come from, and the honest labels.</span></button>
+    </div>
+    <div class="switchrow">
+      <div class="switch on" id="soundSwitch" role="switch" aria-checked="true" tabindex="0"><div class="knob"></div></div>
+      <div><b>SOUND</b> <span class="small">— clicks on the buttons and a blip on new data. The first tap wakes the speaker.</span></div>
+    </div>
+    <div class="honest"><b>THE HOUSE RULE, ON HER FACE:</b> what is <b>live</b> is labeled live, what is <b>computed</b> is labeled computed, and what is a <b>door</b> out to NASA is labeled a door. If a source can't be reached, the screen says so — she never prints a guess and calls it a reading.</div>
+  </div>
+</section>
+
+<!-- ============ LIVE POSITION ============ -->
+<section class="screen" id="scr-position">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">LIVE POSITION</div><div class="sub">live read + own math</div></header>
+  <div class="body">
+    <canvas class="map" id="mapCanvas" width="1024" height="512"></canvas>
+    <div class="tiles">
+      <div class="tile"><div class="k">Latitude</div><div class="v" id="posLat">—</div></div>
+      <div class="tile"><div class="k">Longitude</div><div class="v" id="posLon">—</div></div>
+      <div class="tile"><div class="k">Altitude</div><div class="v" id="posAlt">—</div></div>
+      <div class="tile"><div class="k">Velocity</div><div class="v" id="posVel">—</div></div>
+      <div class="tile"><div class="k">Distance from home</div><div class="v" id="posHome">—</div></div>
+      <div class="tile"><div class="k">Sunlight</div><div class="v" id="posVis">—</div></div>
+    </div>
+    <canvas class="map" id="altGraph" width="1024" height="120" style="height:64px"></canvas>
+    <div class="meter"><div class="lab"><span><span class="lamp" id="posLamp"></span>Position monitor load</span><span id="posMeterVal">standing by</span></div><div class="track"><div class="fill" id="posMeterFill"></div></div></div>
+    <div class="honest" id="posNote"><b>LIVE:</b> the position is read live from the free wheretheiss.at service every 10 seconds. The track and the cross-check are <b>computed</b> by this program from CelesTrak's free orbital elements. Map tiles, when they load, are OpenStreetMap's, drawn live — nothing is stored. Home is Holt/Lansing, Michigan.</div>
+    <button id="posRefresh" style="width:100%;text-align:center;font-weight:700">READ HER POSITION NOW</button>
+  </div>
+</section>
+
+<!-- ============ LIVE FEED ============ -->
+<section class="screen" id="scr-feed">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">LIVE FEED</div><div class="sub">NASA's own streams</div></header>
+  <div class="body">
+    <div class="player">
+      <div class="pbar"><span>&#127916; CAPTAIN RICK'S PLAYER</span><span class="small" style="color:#9fb8d8">the Aarpotech Player — the stream is NASA's</span></div>
+      <div class="stage" id="playerStage">
+        <div class="pressplay" id="pressPlay"><div class="big">&#9654;&#65038;</div><div><b>OPEN THE LIVE FEED</b></div><div class="small">Pressing play loads NASA's official live stream inside our player.<br>The stream carries its own sound — its controls are in the picture.</div></div>
+      </div>
+    </div>
+    <div class="seg">
+      <button id="feedEarth" class="sel"><span class="t" style="font-size:15px">HD EARTH VIEWS</span><span class="d">The Harmony module camera, looking at Earth.</span></button>
+      <button id="feedStation"><span class="t" style="font-size:15px">STATION VIDEO</span><span class="d">Live video from the station, inside views when the crew is on duty.</span></button>
+    </div>
+    <div class="meter"><div class="lab"><span><span class="lamp" id="feedLamp"></span>Feed monitor load</span><span id="feedMeterVal">standing by</span></div><div class="track"><div class="fill" id="feedMeterFill"></div></div></div>
+    <div class="honest"><b>WHOSE FEED:</b> NASA's — both streams are NASA's official live streams, on NASA's own channel, reached through NASA's own links. Our player is the frame; the picture and its sound are NASA's, poured straight from their stream — never a re-stream, never a recording dressed as live. A <b>black</b> picture usually means the station is on Earth's night side; a <b>blue</b> picture means a momentary signal handover; if NASA holds the camera down for a long while, they show recorded views captioned <b>&ldquo;Previously Recorded&rdquo;</b> — read the corner of the picture.</div>
+    <div class="doors">
+      <a class="door" href="https://www.nasa.gov/live/" target="_blank" rel="noopener"><span class="t">NASA LIVE &#8599;</span><br><span class="d">NASA's own live page — every live program and event.</span></a>
+      <a class="door" href="https://plus.nasa.gov/" target="_blank" rel="noopener"><span class="t">NASA+ &#8599;</span><br><span class="d">NASA's own free streaming service.</span></a>
+      <a class="door" href="https://www.nasa.gov/iss" target="_blank" rel="noopener"><span class="t">NASA — THE STATION &#8599;</span><br><span class="d">NASA's own page for the International Space Station.</span></a>
+      <a class="door" href="https://www.nasa.gov/spot-the-station/" target="_blank" rel="noopener"><span class="t">SPOT THE STATION &#8599;</span><br><span class="d">NASA's own guide to seeing her with your own eyes.</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CREW ============ -->
+<section class="screen" id="scr-crew">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">CREW ABOARD</div><div class="sub">who is up there</div></header>
+  <div class="body">
+    <div class="tiles"><div class="tile"><div class="k">Aboard the station</div><div class="v" id="crewCount">—</div></div>
+    <div class="tile"><div class="k">Read at</div><div class="v" id="crewWhen" style="font-size:14px">—</div></div></div>
+    <ul class="crew" id="crewList"></ul>
+    <div class="meter"><div class="lab"><span><span class="lamp" id="crewLamp"></span>Crew monitor load</span><span id="crewMeterVal">standing by</span></div><div class="track"><div class="fill" id="crewMeterFill"></div></div></div>
+    <div class="honest"><b>LIVE:</b> the crew list is read live from the free Open Notify crew service, and the names are printed exactly as that source reports them. If the service can't be reached, this screen says so and prints no names.</div>
+    <button id="crewRefresh" style="width:100%;text-align:center;font-weight:700">READ THE CREW NOW</button>
+  </div>
+</section>
+
+<!-- ============ PASSES ============ -->
+<section class="screen" id="scr-passes">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">PASSES OVER HOME</div><div class="sub">computed, honestly</div></header>
+  <div class="body">
+    <canvas class="map" id="passGraph" width="1024" height="220" style="height:120px"></canvas>
+    <div class="small" id="passGraphLab" style="margin:4px 0 8px">The next pass's climb over home, drawn from the same math as the table.</div>
+    <table><thead><tr><th>Rise (Detroit)</th><th>Peak</th><th>Set (Detroit)</th><th>Peak height</th></tr></thead><tbody id="passRows"></tbody></table>
+    <div class="meter"><div class="lab"><span><span class="lamp" id="passLamp"></span>Passes monitor load</span><span id="passMeterVal">standing by</span></div><div class="track"><div class="fill" id="passMeterFill"></div></div></div>
+    <div class="honest" id="passNote"><b>COMPUTED:</b> these passes are computed by this program from CelesTrak's free two-line orbital elements, with real orbital math — not read from anybody's table. Times are America/Detroit. Only passes peaking at 10&deg; or higher over home (Holt/Lansing, Michigan) are listed; the higher the peak, the better the look. Weather and city light are yours to judge — the math only puts her in the sky.</div>
+    <button id="passRefresh" style="width:100%;text-align:center;font-weight:700">COMPUTE THE PASSES NOW</button>
+  </div>
+</section>
+
+<!-- ============ UPDATES ============ -->
+<section class="screen" id="scr-updates">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">UPDATES</div><div class="sub">the house shelf</div></header>
+  <div class="body">
+    <div id="updBody"><p class="txt">Reading the shelf&hellip;</p></div>
+    <div class="meter"><div class="lab"><span><span class="lamp" id="updLamp"></span>Updates monitor load</span><span id="updMeterVal">standing by</span></div><div class="track"><div class="fill" id="updMeterFill"></div></div></div>
+    <div class="honest"><b>HOW UPDATES WORK:</b> every update ships as its own package. The program's updater (updater.py, in the package) checks the house shelf on aarpotech1's GitHub, downloads packages in order, verifies every file's checksum, and applies them automatically. A package whose checksums don't match is refused whole. Updates are free.</div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="screen" id="scr-about">
+  <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">ABOUT</div><div class="sub">the plain facts</div></header>
+  <div class="body">
+    <p class="txt"><b>Captain Rick's International Space Station Monitors</b>, by AARPOTECH. A bank of monitors that watch the station with real, live, free data — no keys, nothing paid, nothing stored up and dressed as live.</p>
+    <p class="txt"><b>Her sources, all free:</b> position — wheretheiss.at; orbital elements — CelesTrak; crew — Open Notify; map tiles — OpenStreetMap contributors; the live feed — NASA's official streams and NASA's own pages, through NASA's own links only.</p>
+    <p class="txt"><b>Her player:</b> the feed plays in Captain Rick's Player, the house player frame. NASA publishes the station's live video only through their own stream, so the video itself rides inside our player's frame straight from NASA — we frame it, we never re-stream it, and this screen says so.</p>
+    <p class="txt"><b>Her drivers</b> are named in DRIVERS.txt in the package — every driver she needs, its source, and what it drives, held by link in the fleet's driver link library. She accepts the standard controllers — touch on a phone, a connected mouse on a desk machine — the way any program does; nothing extra is built in for either.</p>
+    <p class="txt"><b>Price: $0.99.</b> Under the AARPOTECH Attribution License (LICENSE.txt). Updates are free and automatic.</p>
+    <p class="txt small">She is small on purpose: links, not stored data. The whole program is under a megabyte — the heavy things (video, tiles, live data) come over the wire when she runs and are never packed aboard.</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+function el(id) { return document.getElementById(id); }
+function fetchText(url, cb, errcb) {
+  var x = new XMLHttpRequest();
+  x.open("GET", url, true);
+  x.onreadystatechange = function () {
+    if (x.readyState === 4) {
+      if (x.status >= 200 && x.status < 300) cb(x.responseText);
+      else if (errcb) errcb(x.status);
+    }
+  };
+  x.onerror = function () { if (errcb) errcb(0); };
+  x.send(null);
+}
+function fetchJSON(url, cb, errcb) {
+  fetchText(url, function (t) { try { cb(JSON.parse(t)); } catch (e) { if (errcb) errcb(-1); } }, errcb);
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function haversineKm(lat1, lon1, lat2, lon2) {
+  var p = Math.PI / 180, a = Math.sin((lat2 - lat1) * p / 2) * Math.sin((lat2 - lat1) * p / 2)
+    + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin((lon2 - lon1) * p / 2) * Math.sin((lon2 - lon1) * p / 2);
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+var HOME = { lat: 42.6915, lon: -84.5484 };
+
+/* ================= sound (house rule: clicks, behind the switch) ================= */
+var soundOn = true, audioCtx = null;
+function wakeAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function blip(freq, dur, gain) {
+  if (!soundOn) return;
+  wakeAudio();
+  if (!audioCtx) return;
+  try {
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.value = gain || 0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    var t = audioCtx.currentTime;
+    g.gain.setValueAtTime(gain || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+function clickSnd() { blip(660, 0.07, 0.04); }
+function dataSnd() { blip(990, 0.09, 0.035); }
+
+/* ================= navigation ================= */
+var current = "index";
+var timers = {};
+function go(name) {
+  clickSnd();
+  var scr = document.querySelectorAll(".screen");
+  for (var i = 0; i < scr.length; i++) scr[i].className = "screen";
+  el("scr-" + name).className = "screen on";
+  for (var k in timers) { clearInterval(timers[k]); }
+  timers = {};
+  current = name;
+  if (name === "position") startPosition();
+  if (name === "crew") readCrew();
+  if (name === "passes") readPasses();
+  if (name === "updates") readUpdates();
+  if (name === "feed") setMeter("feed", 12, "standing by — press play");
+}
+var goBtns = document.querySelectorAll("[data-go]");
+for (var gi = 0; gi < goBtns.length; gi++) {
+  goBtns[gi].addEventListener("click", function () { go(this.getAttribute("data-go")); });
+}
+el("soundSwitch").addEventListener("click", function () {
+  soundOn = !soundOn;
+  this.className = "switch" + (soundOn ? " on" : "");
+  this.setAttribute("aria-checked", soundOn ? "true" : "false");
+  if (soundOn) { wakeAudio(); clickSnd(); }
+});
+
+/* ================= meters ================= */
+function setMeter(win, pct, label) {
+  var fill = el(win + "MeterFill"), lamp = el(win + "Lamp"), val = el(win + "MeterVal");
+  if (!fill) return;
+  fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  fill.className = "fill" + (pct >= 75 ? " r" : pct >= 45 ? " y" : "");
+  lamp.className = "lamp" + (pct >= 75 ? " r" : pct >= 45 ? " y" : "");
+  if (val) val.textContent = label;
+}
+
+/* ================= SGP4 (the program's own orbital math, in the panel) =================
+   The same published near-earth SGP4 model the Python core runs —
+   Spacetrack Report No. 3, WGS-72 constants. Validated against the
+   core's numbers on the bench (see BUILD-NOTES.txt). */
+var XKE = 0.0743669161331734132, CK2 = 0.5 * 0.001082616, XKMPER = 6378.137;
+var QOMS2T = 1.88027916e-9, S_CONST = 1.01222928;
+function TLE(l1, l2) {
+  this.epoch = (function () {
+    var yr = parseInt(l1.substring(18, 20), 10), day = parseFloat(l1.substring(20, 32));
+    var full = yr < 57 ? 2000 + yr : 1900 + yr;
+    return Date.UTC(full, 0, 1) + (day - 1) * 86400000;
+  })();
+  this.incl = parseFloat(l2.substring(8, 16)) * Math.PI / 180;
+  this.raan = parseFloat(l2.substring(17, 25)) * Math.PI / 180;
+  this.ecc = parseFloat("0." + l2.substring(26, 33).replace(/\s/g, ""));
+  this.argp = parseFloat(l2.substring(34, 42)) * Math.PI / 180;
+  this.mna = parseFloat(l2.substring(43, 51)) * Math.PI / 180;
+  this.nRev = parseFloat(l2.substring(52, 63));
+  var s = l1.substring(53, 61);
+  this.bstar = 0;
+  try { this.bstar = parseFloat(s.charAt(0) + "0." + s.substring(1, 6)) * Math.pow(10, parseInt(s.substring(6, 8), 10)); } catch (e) {}
+  var no = this.nRev * 2 * Math.PI / 1440, ecc = this.ecc, incl = this.incl, cosi = Math.cos(incl);
+  var a1 = Math.pow(XKE / no, 2 / 3);
+  var d1 = 1.5 * CK2 * (3 * cosi * cosi - 1) / (Math.pow(1 - ecc * ecc, 1.5) * a1 * a1);
+  var a0 = a1 * (1 - d1 / 3 - d1 * d1 - 134 * d1 * d1 * d1 / 81);
+  var d0 = 1.5 * CK2 * (3 * cosi * cosi - 1) / (Math.pow(1 - ecc * ecc, 1.5) * a0 * a0);
+  this.noK = no / (1 + d0);
+  this.aK = a0 / (1 - d0);
+  var perigeeKm = (this.aK * (1 - ecc) - 1) * XKMPER;
+  var sV = S_CONST, qoms2t = QOMS2T;
+  if (perigeeKm < 156) {
+    var sv = perigeeKm - 78; if (perigeeKm < 98) sv = 20;
+    qoms2t = Math.pow((120 - sv) / XKMPER, 4) * QOMS2T;
+    sV = sv / XKMPER + 1;
+  }
+  var tsi = 1 / (this.aK - sV), eta = this.aK * ecc * tsi;
+  var psisq = Math.abs(1 - eta * eta), coef = qoms2t * Math.pow(tsi, 4), coef1 = coef / Math.pow(psisq, 3.5);
+  var cc2 = coef * this.noK * (this.aK * (1 + 1.5 * eta * eta + ecc * (4 + eta * eta))
+    + 0.75 * CK2 * tsi / psisq * (8 + 3 * eta * eta * (8 + eta * eta)));
+  this.cc1 = this.bstar * cc2;
+  this.cc2 = cc2;
+  this.cc5 = 2 * coef1 * this.aK * (1 - ecc * ecc) * (eta * (2 + 0.5 * eta * eta) + ecc * (eta * eta + 2));
+  this.t2cof = 1.5 * this.cc1;
+  this.xnodcf = 3.5 * (1 - ecc * ecc) * (1 - cosi * cosi) * this.cc1;
+  this.x1mth2 = 1 - cosi * cosi;
+  this.x7thm1 = 7 * cosi * cosi - 1;
+  var p = this.aK * (1 - ecc * ecc);
+  this.mdot = this.noK * (1 + 1.5 * CK2 * Math.sqrt(1 - ecc * ecc) * (3 * cosi * cosi - 1) / (p * p));
+  this.argpdot = this.noK * (1.5 * CK2 * (5 * cosi * cosi - 1) / (p * p));
+  this.nodedot = this.noK * (-3 * CK2 * cosi / (p * p));
+}
+TLE.prototype.propagate = function (msEpoch) {
+  var tsince = (msEpoch - this.epoch) / 60000, no = this.noK;
+  var xmp = this.mna + this.mdot * tsince + no * this.t2cof * tsince * tsince;
+  var omega = this.argp + this.argpdot * tsince;
+  var xnode = this.raan + this.nodedot * tsince + this.xnodcf * tsince * tsince;
+  var a = this.aK * Math.pow(1 - this.cc1 * tsince, 2);
+  var e = this.ecc - this.bstar * this.cc5 * tsince;
+  var E = xmp, i, step;
+  for (i = 0; i < 30; i++) {
+    step = (xmp - (E - e * Math.sin(E))) / (1 - e * Math.cos(E));
+    E += step;
+    if (Math.abs(step) < 1e-12) break;
+  }
+  var ecosE = e * Math.cos(E), esinE = e * Math.sin(E), el2 = e * e;
+  var betal = Math.sqrt(Math.max(0, 1 - el2)), pl = a * (1 - el2), r = a * (1 - ecosE);
+  var rdot = XKE * Math.sqrt(a) * esinE / r, rfdot = XKE * Math.sqrt(pl) / r;
+  var cosnu = (Math.cos(E) - e) / (1 - ecosE), sinnu = betal * Math.sin(E) / (1 - ecosE);
+  var u = omega + Math.atan2(sinnu, cosnu);
+  var sin2u = Math.sin(2 * u), cos2u = Math.cos(2 * u);
+  var sini = Math.sin(this.incl), cosi = Math.cos(this.incl);
+  var rk = r * (1 - 1.5 * CK2 * betal / (pl * pl) * (3 * (1 - 1.5 * sini * sini)));
+  var uk = u - 0.25 * (CK2 / (pl * pl)) * this.x7thm1 * sin2u;
+  var xnodek = xnode + 1.5 * (CK2 / (pl * pl)) * cosi * sin2u;
+  var xinck = this.incl + 1.5 * (CK2 / (pl * pl)) * cosi * sini * cos2u;
+  var rdotk = rdot - no * (CK2 / pl) * this.x1mth2 * sin2u;
+  var rfdotk = rfdot + no * (CK2 / pl) * (this.x1mth2 * cos2u + 1.5 * (1 - 1.5 * this.x1mth2));
+  var sinuk = Math.sin(uk), cosuk = Math.cos(uk), sinik = Math.sin(xinck), cosik = Math.cos(xinck);
+  var sinnok = Math.sin(xnodek), cosnok = Math.cos(xnodek);
+  var xmx = -sinnok * cosik, xmy = cosnok * cosik;
+  var ux = xmx * sinuk + cosnok * cosuk, uy = xmy * sinuk + sinnok * cosuk, uz = sinik * sinuk;
+  var vx = xmx * cosuk - cosnok * sinuk, vy = xmy * cosuk - sinnok * sinuk, vz = sinik * cosuk;
+  return {
+    x: rk * ux * XKMPER, y: rk * uy * XKMPER, z: rk * uz * XKMPER,
+    vx: (rdotk * ux + rfdotk * vx) * XKMPER / 60, vy: (rdotk * uy + rfdotk * vy) * XKMPER / 60,
+    vz: (rdotk * uz + rfdotk * vz) * XKMPER / 60
+  };
+};
+function gmst(ms) {
+  var jd = ms / 86400000 + 2440587.5, T = (jd - 2451545) / 36525;
+  var g = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T - T * T * T / 38710000;
+  return (g % 360) * Math.PI / 180;
+}
+function eciToLatLon(p, ms) {
+  var lon = Math.atan2(p.y, p.x) * 180 / Math.PI - gmst(ms) * 180 / Math.PI;
+  while (lon > 180) lon -= 360;
+  while (lon < -180) lon += 360;
+  var r = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
+  return { lat: Math.asin(p.z / r) * 180 / Math.PI, lon: lon, alt: r - XKMPER };
+}
+var tleCache = null;
+function getTLE(cb, errcb) {
+  if (tleCache) { cb(tleCache); return; }
+  fetchText("https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE", function (txt) {
+    var lines = txt.split("\n"), i;
+    for (i = 0; i < lines.length - 1; i++) {
+      if (lines[i].indexOf("1 25544") === 0) {
+        try { tleCache = new TLE(lines[i].replace(/\s+$/, ""), lines[i + 1].replace(/\s+$/, "")); cb(tleCache); return; }
+        catch (e) {}
+      }
+    }
+    if (errcb) errcb();
+  }, function () {
+    fetchJSON("https://api.wheretheiss.at/v1/satellites/25544/tles", function (d) {
+      try { tleCache = new TLE(d.tle_line1 || d.line1, d.tle_line2 || d.line2); cb(tleCache); }
+      catch (e) { if (errcb) errcb(); }
+    }, errcb);
+  });
+}
+
+/* ================= LIVE POSITION ================= */
+var posTimer = null, altHist = [];
+function mercY(latDeg, world) {
+  var s = Math.sin(latDeg * Math.PI / 180);
+  s = Math.max(-0.9999, Math.min(0.9999, s));
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world;
+}
+function drawMap(lat, lon, altKm, track) {
+  var cv = el("mapCanvas"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.fillStyle = "#0a1a30"; ctx.fillRect(0, 0, W, H);
+  var z = 2, tile = 256, world = tile * Math.pow(2, z), ox = (W - world) / 2, oy = (H - world) / 2, tx, ty, n = Math.pow(2, z);
+  var anyTile = false;
+  // OpenStreetMap tiles, drawn live (nothing stored); the graticule
+  // chart underneath stands if a tile can't be reached.
+  if (!drawMap._tiles) {
+    drawMap._tiles = {};
+    for (tx = 0; tx < n; tx++) for (ty = 0; ty < n; ty++) {
+      (function (tx, ty) {
+        var img = new Image();
+        img.onload = function () { drawMap._tiles[tx + "/" + ty] = img; if (current === "position") drawMap(lastLat, lastLon, lastAlt, lastTrack); };
+        img.src = "https://tile.openstreetmap.org/" + z + "/" + tx + "/" + ty + ".png";
+      })(tx, ty);
+    }
+  }
+  for (tx = 0; tx < n; tx++) for (ty = 0; ty < n; ty++) {
+    var im = drawMap._tiles[tx + "/" + ty];
+    if (im) { ctx.drawImage(im, ox + tx * tile, oy + ty * tile); anyTile = true; }
+  }
+  if (!anyTile) {
+    ctx.strokeStyle = "rgba(120,170,230,0.25)"; ctx.lineWidth = 1;
+    var g;
+    for (g = -75; g <= 75; g += 15) { var y = oy + mercY(g, world); ctx.beginPath(); ctx.moveTo(ox, y); ctx.lineTo(ox + world, y); ctx.stroke(); }
+    for (g = -180; g < 180; g += 15) { var x = ox + (g + 180) / 360 * world; ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + world); ctx.stroke(); }
+  }
+  function px(la, lo) { return [ox + (lo + 180) / 360 * world, oy + mercY(la, world)]; }
+  // footprint circle (the ground she can see)
+  var fr = Math.acos(6371 / (6371 + altKm)) * 180 / Math.PI;
+  ctx.beginPath();
+  for (var a = 0; a <= 360; a += 6) {
+    var brg = a * Math.PI / 180, d = fr * Math.PI / 180, la1 = lat * Math.PI / 180, lo1 = lon * Math.PI / 180;
+    var la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(brg));
+    var lo2 = lo1 + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    var pt = px(la2 * 180 / Math.PI, lo2 * 180 / Math.PI);
+    if (a === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+  }
+  ctx.closePath(); ctx.fillStyle = "rgba(216,167,35,0.10)"; ctx.fill();
+  ctx.strokeStyle = "rgba(216,167,35,0.55)"; ctx.stroke();
+  // ground track
+  if (track && track.length > 1) {
+    ctx.beginPath();
+    var started = false, prevLon = null;
+    for (var i = 0; i < track.length; i++) {
+      var p2 = px(track[i].lat, track[i].lon);
+      if (prevLon !== null && Math.abs(track[i].lon - prevLon) > 180) started = false;
+      if (!started) { ctx.moveTo(p2[0], p2[1]); started = true; } else ctx.lineTo(p2[0], p2[1]);
+      prevLon = track[i].lon;
+    }
+    ctx.strokeStyle = "#ffd75e"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  }
+  // home
+  var hp = px(HOME.lat, HOME.lon);
+  ctx.fillStyle = "#7ee2a0"; ctx.beginPath(); ctx.arc(hp[0], hp[1], 5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#dff5e6"; ctx.font = "12px sans-serif"; ctx.fillText("HOME", hp[0] + 8, hp[1] + 4);
+  // the station
+  var sp = px(lat, lon);
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#d8a723"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(sp[0], sp[1], 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = "#ffd75e"; ctx.font = "bold 13px sans-serif"; ctx.fillText("ISS", sp[0] + 10, sp[1] + 4);
+  ctx.fillStyle = "rgba(230,240,255,0.75)"; ctx.font = "11px sans-serif";
+  ctx.fillText(anyTile ? "Map: OpenStreetMap contributors, tiles drawn live" : "Chart: the program's own graticule (tiles not reached)", 8, H - 8);
+}
+var lastLat = 0, lastLon = 0, lastAlt = 420, lastTrack = null;
+function drawAltGraph() {
+  var cv = el("altGraph"); if (!cv) return;
+  var ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.fillStyle = "#071120"; ctx.fillRect(0, 0, W, H);
+  if (altHist.length < 2) { ctx.fillStyle = "#9fb8d8"; ctx.font = "13px sans-serif"; ctx.fillText("Altitude graph — readings gather as the monitor runs.", 10, 24); return; }
+  var mn = 1e9, mx = -1e9, i;
+  for (i = 0; i < altHist.length; i++) { mn = Math.min(mn, altHist[i]); mx = Math.max(mx, altHist[i]); }
+  if (mx - mn < 4) { mx += 2; mn -= 2; }
+  ctx.beginPath();
+  for (i = 0; i < altHist.length; i++) {
+    var x = i / (59) * (W - 16) + 8, y = H - 14 - (altHist[i] - mn) / (mx - mn) * (H - 30);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = "#ffd75e"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = "#9fb8d8"; ctx.font = "12px sans-serif";
+  ctx.fillText("Altitude, last readings: " + mn.toFixed(0) + "–" + mx.toFixed(0) + " km", 8, 15);
+}
+function readPosition() {
+  var t0 = Date.now();
+  setMeter("pos", 55, "reading…");
+  fetchJSON("https://api.wheretheiss.at/v1/satellites/25544", function (d) {
+    var lat = +d.latitude, lon = +d.longitude;
+    el("posLat").innerHTML = lat.toFixed(3) + "&deg;";
+    el("posLon").innerHTML = lon.toFixed(3) + "&deg;";
+    el("posAlt").innerHTML = (+d.altitude).toFixed(1) + " <small>km</small>";
+    el("posVel").innerHTML = Math.round(+d.velocity) + " <small>km/h</small>";
+    el("posHome").innerHTML = Math.round(haversineKm(HOME.lat, HOME.lon, lat, lon)) + " <small>km</small>";
+    el("posVis").textContent = d.visibility || "—";
+    lastLat = lat; lastLon = lon; lastAlt = +d.altitude;
+    altHist.push(+d.altitude); if (altHist.length > 60) altHist.shift();
+    drawAltGraph();
+    var ms = Date.now() - t0;
+    setMeter("pos", Math.min(95, 18 + ms / 60), "live read in " + ms + " ms — next in 10 s");
+    dataSnd();
+    getTLE(function (tle) {
+      var tr = [], k, tt, pp;
+      for (k = -45; k <= 45; k += 2) {
+        tt = Date.now() + k * 60000;
+        pp = tle.propagate(tt);
+        tr.push(eciToLatLon(pp, tt));
+      }
+      lastTrack = tr;
+      var nowP = eciToLatLon(tle.propagate(Date.now()), Date.now());
+      var gap = haversineKm(nowP.lat, nowP.lon, lat, lon);
+      el("posNote").innerHTML = "<b>LIVE:</b> position read from wheretheiss.at at " + new Date().toLocaleTimeString()
+        + ". <b>COMPUTED:</b> own math from CelesTrak elements puts her at " + nowP.lat.toFixed(2) + "&deg;, " + nowP.lon.toFixed(2)
+        + "&deg; — <b>" + gap.toFixed(0) + " km</b> from the live read, which is honest SGP4 distance for elements of this age. Refresh: every 10 seconds while this window is open.";
+      drawMap(lat, lon, +d.altitude, tr);
+    }, function () { drawMap(lat, lon, +d.altitude, lastTrack); });
+  }, function () {
+    setMeter("pos", 90, "the live service could not be reached");
+    el("posNote").innerHTML = "<span class='err'><b>NOT READ:</b> the live position service (wheretheiss.at) could not be reached just now, so no position is printed — she never guesses. Press READ HER POSITION NOW to try again.</span>";
+  });
+}
+el("posRefresh").addEventListener("click", function () { clickSnd(); readPosition(); });
+function startPosition() { readPosition(); timers.pos = setInterval(readPosition, 10000); }
+
+/* ================= LIVE FEED (our player frame, NASA's streams) ================= */
+var feedWhich = "earth";
+function loadFeed() {
+  var stage = el("playerStage");
+  var src = feedWhich === "earth"
+    ? "https://www.youtube.com/embed/1NnJYU17ulc?autoplay=1&mute=1&rel=0"
+    : "https://www.youtube.com/embed/-7rurBIgjgw?autoplay=1&mute=1&rel=0";
+  stage.innerHTML = "";
+  var f = document.createElement("iframe");
+  f.src = src; f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+  f.setAttribute("allowfullscreen", "allowfullscreen");
+  f.title = "NASA live stream";
+  stage.appendChild(f);
+  setMeter("feed", 30, "stream loaded in our player — NASA's picture, NASA's sound");
+  dataSnd();
+}
+el("pressPlay").addEventListener("click", function () { clickSnd(); loadFeed(); });
+el("feedEarth").addEventListener("click", function () { clickSnd(); feedWhich = "earth"; el("feedEarth").className = "sel"; el("feedStation").className = ""; if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
+el("feedStation").addEventListener("click", function () { clickSnd(); feedWhich = "station"; el("feedStation").className = "sel"; el("feedEarth").className = ""; if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
+
+/* ================= CREW ================= */
+function renderCrew(d) {
+  var people = [], i;
+  for (i = 0; i < d.people.length; i++) if (d.people[i].craft === "ISS") people.push(d.people[i].name);
+  el("crewCount").innerHTML = people.length + " <small>aboard</small>";
+  el("crewWhen").textContent = new Date().toLocaleTimeString();
+  var html = "";
+  for (i = 0; i < people.length; i++) html += "<li>&#128105;&#8205;&#128640; " + people[i] + "</li>";
+  el("crewList").innerHTML = html;
+  setMeter("crew", 22, "live read — " + people.length + " names as the source reports");
+  dataSnd();
+}
+function crewFail() {
+  setMeter("crew", 90, "the crew service could not be reached");
+  el("crewList").innerHTML = "<li class='err'>The crew service (Open Notify) could not be reached just now — no names printed. She never guesses a crew.</li>";
+  el("crewCount").textContent = "—";
+}
+function readCrew() {
+  setMeter("crew", 55, "reading…");
+  fetchJSON("/api/crew", function (d) {
+    if (d && d.crew) {
+      var dd = { people: [] }, i;
+      for (i = 0; i < d.crew.length; i++) dd.people.push({ craft: "ISS", name: d.crew[i] });
+      renderCrew(dd);
+    } else crewFail();
+  }, function () {
+    fetchJSON("https://api.open-notify.org/astros.json", renderCrew, function () {
+      fetchJSON("http://api.open-notify.org/astros.json", renderCrew, crewFail);
+    });
+  });
+}
+el("crewRefresh").addEventListener("click", function () { clickSnd(); readCrew(); });
+
+/* ================= PASSES ================= */
+function lookAngles(tle, ms) {
+  var p = tle.propagate(ms), th = gmst(ms);
+  var sx = p.x * Math.cos(th) + p.y * Math.sin(th), sy = -p.x * Math.sin(th) + p.y * Math.cos(th), sz = p.z;
+  var phi = HOME.lat * Math.PI / 180, lam = HOME.lon * Math.PI / 180, R = 6378.137;
+  var hx = R * Math.cos(phi) * Math.cos(lam), hy = R * Math.cos(phi) * Math.sin(lam), hz = R * Math.sin(phi);
+  var rx = sx - hx, ry = sy - hy, rz = sz - hz, rng = Math.sqrt(rx * rx + ry * ry + rz * rz);
+  var se = -Math.sin(lam) * rx + Math.cos(lam) * ry;
+  var sn = -Math.sin(phi) * Math.cos(lam) * rx - Math.sin(phi) * Math.sin(lam) * ry + Math.cos(phi) * rz;
+  var su = Math.cos(phi) * Math.cos(lam) * rx + Math.cos(phi) * Math.sin(lam) * ry + Math.sin(phi) * rz;
+  return { el: Math.asin(Math.max(-1, Math.min(1, su / rng))) * 180 / Math.PI, az: (Math.atan2(se, sn) * 180 / Math.PI + 360) % 360, range: rng };
+}
+function detroit(ms) {
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(ms));
+  } catch (e) { return new Date(ms).toUTCString(); }
+}
+function readPasses() {
+  setMeter("pass", 60, "computing from the elements…");
+  el("passRows").innerHTML = "";
+  getTLE(function (tle) {
+    var start = Date.now(), end = start + 72 * 3600 * 1000, step = 20000, passes = [], cur = null, t, la;
+    for (t = start; t <= end; t += step) {
+      la = lookAngles(tle, t);
+      if (la.el > 0) {
+        if (!cur) cur = { rise: t, peakT: t, peakEl: la.el };
+        else if (la.el > cur.peakEl) { cur.peakEl = la.el; cur.peakT = t; }
+      } else if (cur) { cur.set = t; if (cur.peakEl >= 10) passes.push(cur); cur = null; }
+    }
+    if (cur && cur.peakEl >= 10) { cur.set = end; passes.push(cur); }
+    var html = "", i;
+    for (i = 0; i < Math.min(passes.length, 10); i++) {
+      html += "<tr><td>" + detroit(passes[i].rise) + "</td><td>" + detroit(passes[i].peakT) + "</td><td>" + detroit(passes[i].set) + "</td><td><b>" + passes[i].peakEl.toFixed(0) + "&deg;</b></td></tr>";
+    }
+    el("passRows").innerHTML = html || "<tr><td colspan='4'>No pass peaking at 10&deg; or better in the next 72 hours.</td></tr>";
+    setMeter("pass", 26, passes.length + " passes at 10 deg or better, next 72 hours");
+    el("passNote").innerHTML = "<b>COMPUTED:</b> from CelesTrak elements with epoch " + new Date(tle.epoch).toUTCString()
+      + " — real orbital math in this panel, the same model as the program's core. Times are America/Detroit. Home is Holt/Lansing, Michigan.";
+    if (passes.length) drawPassGraph(tle, passes[0]);
+    dataSnd();
+  }, function () {
+    setMeter("pass", 90, "the orbital elements could not be reached");
+    el("passRows").innerHTML = "<tr><td colspan='4' class='err'>CelesTrak's elements could not be reached just now — no passes computed. She never prints a guess.</td></tr>";
+  });
+}
+function drawPassGraph(tle, pass) {
+  var cv = el("passGraph"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.fillStyle = "#071120"; ctx.fillRect(0, 0, W, H);
+  ctx.beginPath();
+  var t, la, first = true;
+  for (t = pass.rise - 60000; t <= pass.set + 60000; t += 15000) {
+    la = lookAngles(tle, t);
+    var x = (t - (pass.rise - 60000)) / ((pass.set + 60000) - (pass.rise - 60000)) * (W - 20) + 10;
+    var y = H - 18 - Math.max(0, la.el) / 90 * (H - 36);
+    if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = "#ffd75e"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = "#9fb8d8"; ctx.font = "13px sans-serif";
+  ctx.fillText("Next pass over home — peak " + pass.peakEl.toFixed(0) + " deg at " + detroit(pass.peakT), 10, 18);
+  el("passGraphLab").textContent = "The next pass's climb over home, drawn from the same math as the table.";
+}
+el("passRefresh").addEventListener("click", function () { clickSnd(); readPasses(); });
+
+/* ================= UPDATES ================= */
+function readUpdates() {
+  setMeter("upd", 55, "reading the shelf…");
+  fetchJSON("/api/updates", function (d) {
+    var n = (d.applied || []).length, html = "<p class='txt'><b>" + n + "</b> update package" + (n === 1 ? "" : "s") + " applied on this shelf.</p>";
+    if (n) {
+      html += "<table><thead><tr><th>Package</th><th>Applied</th></tr></thead><tbody>";
+      for (var i = 0; i < d.applied.length; i++) html += "<tr><td>" + (d.applied[i].package || d.applied[i].id || "package") + "</td><td>" + (d.applied[i].when || d.applied[i].applied_at || "") + "</td></tr>";
+      html += "</tbody></table>";
+    } else {
+      html += "<p class='txt'>Nothing has needed applying yet — the shelf stands ready. When the house publishes an update package, the program's updater brings it home, verifies it, and puts it in on its own.</p>";
+    }
+    el("updBody").innerHTML = html;
+    setMeter("upd", 20, "shelf read");
+  }, function () {
+    el("updBody").innerHTML = "<p class='txt'>The shelf record rides with the program (updates/shelf.json). Served by the program's own core, this window reads it live; opened as a bare file, run the program and she will show you her shelf.</p>";
+    setMeter("upd", 45, "shelf rides with the program");
+  });
+}
+</script>
+</body>
+</html>

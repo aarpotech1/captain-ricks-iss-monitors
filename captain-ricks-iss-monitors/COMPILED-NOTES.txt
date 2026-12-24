@@ -1,0 +1,159 @@
+THE CAPTAIN'S COMPILED NOTES — CAPTAIN RICK'S ISS MONITORS
+====================================================================
+Compiled and edited under the Captain's Notes Law (December 23,
+2026): "All my notes will be compiled and edited and accordingly
+distributed through each file." The Captain's own notes for this
+build, gathered from the loose note papers in this folder into
+one record, distributed with the build's papers. Each note stands
+under its own name below; the originals remain in the folder as
+the working papers. Credits and thanks for this build stand in
+CREDITS.txt in this folder.
+
+Compiled from:
+  - BUILD-NOTES.txt
+====================================================================
+
+
+
+--------------------------------------------------------------------
+SOURCE NOTE: BUILD-NOTES.txt
+--------------------------------------------------------------------
+
+CAPTAIN RICK'S ISS MONITORS — BUILD NOTES
+Built December 23, 2026 (bench time, EST), at the Captain's word.
+Compiled under the bench Python 3.14.11: 5 of 5 Python files clean
+(core, updater, make_update_package, install, uninstall).
+Core self-test: 6 of 6.
+
+THE SOURCES, VERIFIED LIVE BEFORE A LINE RODE ON THEM
+-----------------------------------------------------
+* Position — wheretheiss.at answered live, full read (latitude,
+  longitude, altitude, velocity, footprint, visibility, timestamp)
+  and sends Access-Control-Allow-Origin: *, so the panel and the
+  Space read it directly. Open Notify's position read disagreed
+  with it wildly at first check and its crew list is its own
+  report; wheretheiss.at is the position source, Open Notify the
+  crew source (best effort, labeled).
+* Elements — CelesTrak's TLE for 25544 answered (epoch 2026-12-23
+  15:20:44 UTC at build time) and sends CORS *, so the panel
+  fetches it directly. Cross-checked against wheretheiss.at's own
+  TLE read: the two agree element for element once precession is
+  accounted (RAAN 86.8760 at Dec 22 17:40 UTC -> 82.4039 at
+  Dec 23 15:20 UTC, a -4.47 deg move against ~-4.5 expected).
+* The feed — both embed addresses were opened and read before
+  use: youtube.com/embed/1NnJYU17ulc is "Live High-Definition
+  Views from the International Space Station (Official NASA
+  Stream)" and youtube.com/embed/-7rurBIgjgw is "Live Video from
+  the International Space Station (Official NASA Stream)" —
+  NASA's own streams, NASA's own words, Credit: NASA.
+
+THE ORBITAL MATH — AND THE BUG THE LIVE CHECK CAUGHT
+----------------------------------------------------
+The propagator is a near-earth SGP4 written for this program from
+the published model (Spacetrack Report No. 3, WGS-72 constants).
+First live validation FAILED, honestly and loudly: the program's
+own position sat 6,077 km from the live read. The track's shape
+was right (latitude envelope +/-51.6 deg, period ~93 minutes,
+formula velocity equal to the finite-difference velocity), and the
+longitude error decomposed exactly: 60.6 deg from the nodal drag
+term plus 2.9 deg from the mean-longitude drag term — both fed by
+one wrong constant. The init had cc1 = no_kozai * cc2; the
+published model says cc1 = BSTAR * cc2. Fixed in one place; both
+drag terms fell to their true size. Re-validated against the live
+read at matched timestamps:
+  2026-12-24T01:58:01Z — live (-36.363, -77.338); own math
+    (-36.161, -77.214); gap 25.1 km.
+  2026-12-24T02:03:29Z — live (-21.5136, -61.3819), altitude
+    427.2 km, velocity 27,550 km/h, eclipsed, 7,524 km from home;
+    own math (-21.3917, -61.2977); gap 16.1 km.
+That is honest SGP4 distance for elements ~10.6 hours old, and
+the panel prints the gap on its face every read.
+The panel's JavaScript port of the propagator was checked against
+the core in node: identical to the digit (-36.161, -77.214,
+420.2 km at the same instant, same elements).
+
+PASSES — COMPUTED AND COUNTED
+-----------------------------
+17 passes peaking at 10 deg or better over home in the 72 hours
+from the build-time run, with real durations (~10 minutes) and
+orbital spacing (~97 minutes). First of them: rise Thu Dec 24,
+01:57:34 AM EST, peak 31 deg at 02:02:54 AM, set 02:08:14 AM.
+A near-overhead pass peaks at 88 deg on Dec 24, 08:31 AM EST.
+(An earlier broken build printed 258 passes of 40 seconds each —
+the same bug, showing its other face. Gone, and counted here so
+the record shows it.)
+
+CREW — READ LIVE, AND LABELED WHEN NOT
+--------------------------------------
+Open Notify's crew service answered live during the build with
+9 aboard the ISS (Oleg Kononenko, Nikolai Chub, Tracy Caldwell
+Dyson, Matthew Dominick, Michael Barratt, Jeanette Epps,
+Alexander Grebenkin, Butch Wilmore, Sunita Williams) — printed
+as the source reports. The service is intermittent through this
+bench's network; on runs where it cannot be reached, the program
+says so plainly and prints no names. The panel tries the core's
+own read first, then the service directly, then says so.
+
+THE PLAYER — THE HONEST ROAD
+----------------------------
+The Captain ordered the stream in our own player. The full
+E-Player file is 1.2 MB by itself — it cannot ride in a program
+the Captain capped under a megabyte — and NASA publishes the
+station's live video only through NASA's own stream: there is no
+direct video address to pour into a bare video element. So the
+feed plays in Captain Rick's Player, the house player frame
+(our chrome, our name, our controls around it), with NASA's
+official stream embedded inside it, starting on the press.
+The frame is ours; the picture and its sound are NASA's. That
+is stated on the feed window's face, in the README, and in
+DRIVERS.txt — never dressed as anything deeper.
+
+SIZE — THE CAPTAIN'S CAP, KEPT
+------------------------------
+The Captain's little rendition of his chair portrait (320x320,
+19,476 bytes) rides on her face and the player's bar; the full
+portrait stays in his library. The whole program — core, panel,
+add-on, papers, shelf — is under a megabyte (the package size is
+counted in the delivery report). Links, not stored data: no map
+data, no video, no tables are packed aboard.
+
+CONTROLLERS
+-----------
+Touch on a phone, mouse on a desk machine — accepted the
+standard way, as controllers (click, hover, wheel where a window
+scrolls are the platform's own doors). Per the Captain's
+correction, nothing mouse-specific is built into the program.
+
+DRIVERS
+-------
+DRIVERS.txt is the manifest: the Essence video player, NASA's
+stream delivery, the sound drivers, the touch screen drivers,
+the pointer, video decode, map tile delivery, the live data
+roads, and the Python runtime — each named with what it drives
+and its official channel, held by link in the fleet's driver
+link library. No driver is fetched from anywhere unofficial,
+and this program installs no system driver of its own.
+
+PANEL DRIVE — EVERY WINDOW, DRIVEN
+----------------------------------
+The finished panel was driven window by window in a scripted
+browser bench against the core's own server: INDEX standing at
+load; POSITION read live (latitude -5.685 deg, altitude 423.0 km
+at drive time, meter reporting the read); FEED press-play loaded
+NASA's HD stream in our player, and the stream switch loaded
+NASA's station stream; CREW read 9 aboard with names; PASSES
+rendered its table — 17 passes at 10 deg or better in 72 hours,
+the first rising Thu Dec 24, 1:57:42 AM EST and peaking at
+31 deg, matching the Python core's own computation (01:57:34 AM,
+31 deg) to step-size; UPDATES read the shelf; ABOUT stands.
+JavaScript errors in the whole drive: none. Her face was also
+rendered full-size in a real browser engine and eyeballed — the
+Captain's chair picture on the header, the six monitors, the
+sound switch, the house rule on her face.
+
+INSTALL PROOF
+-------------
+install.py placed all 19 files into a scratch folder, every one
+SHA-256-verified against its source; the installed core passed
+its self-test there; uninstall.py removed exactly the record's
+list and named what it left (nothing of its own).

@@ -1,0 +1,68 @@
+GUMROAD LISTING — Captain Rick's ISS Monitors
+Prepared December 23, 2026. Listing placed from the main desk;
+this folder holds the materials.
+
+PRODUCT NAME
+Captain Rick's ISS Monitors
+
+PRICE
+$0.99
+
+COVER
+captain-rick-in-the-chair-small.jpg — Captain Rick in the
+captain's chair on the SS Doober bridge (the little rendition,
+the Captain's word).
+
+SUMMARY (short line for the store shelf)
+Watch the space station live — her position, NASA's own live
+feed, the crew aboard, and her next pass over your house. $0.99.
+
+DESCRIPTION
+Captain Rick's International Space Station Monitors, by
+AARPOTECH.
+
+Five monitors that watch the station with real, live, free
+data — no keys, nothing paid, nothing stored up and dressed
+as live:
+
+* LIVE POSITION — where she is right now, read live every 10
+  seconds: latitude, longitude, altitude, velocity, and the
+  distance from home, plotted on a live map with her ground
+  track. Cross-checked on the face against the program's own
+  orbital math — the gap is printed, plain.
+* LIVE FEED — NASA's own live video from the station, through
+  NASA's official links only, playing in Captain Rick's Player:
+  the HD Earth views and the station video, with sound.
+* CREW ABOARD — who is on the station right now, names as the
+  free crew service reports them.
+* PASSES OVER HOME — her coming passes over home, computed by
+  the program itself from CelesTrak's real orbital elements:
+  rise, peak, and set times in America/Detroit.
+* UPDATES — the house shelf; updates are free and automatic.
+
+She also takes the button form: a button on your toolbar that
+opens the full-screen live view over Earth. That add-on rides
+in the same package.
+
+Honest labels, the house rule: what is live is labeled live,
+what is computed is labeled computed, and a door out to NASA is
+labeled a door. If a source can't be reached, she says so and
+prints nothing — she never guesses.
+
+Small on purpose: the whole program is under a megabyte —
+links, not stored data. Sound for everything, behind a switch.
+Touch or mouse — she takes the standard controllers.
+
+WHAT YOU GET
+The whole program in a ZIP: the Python core (readable source,
+standard library only), the panel, the toolbar button add-on,
+the Captain's picture, the driver manifest, the update shelf,
+the installer and uninstaller, the README, and the AARPOTECH
+license. Install: run install.py, or just open the panel.
+Updates from the house are free.
+
+LICENSE
+Captain Rick's ISS Monitors, by AARPOTECH — under the
+AARPOTECH Attribution License, full text aboard the package.
+
+by AARPOTECH (est. 2002), Lansing, Michigan
