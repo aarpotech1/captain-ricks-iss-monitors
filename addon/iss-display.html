@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ISS — Live View over Earth — Captain Rick's ISS Monitors</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #e8eef7; }
+  .frame { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; }
+  .pbar {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: #0a1424; border-bottom: 3px solid #d8a723; z-index: 3;
+  }
+  .pbar img { width: 40px; height: 40px; border-radius: 7px; object-fit: cover; border: 2px solid #d8a723; }
+  .pbar .t { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+  .pbar .s { font-size: 12px; color: #9fb8d8; }
+  .stage { position: relative; flex: 1; background: #000; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .press {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
+    align-items: center; justify-content: center; background: #071120; cursor: pointer;
+    text-align: center; padding: 16px; border: 0; color: inherit; font: inherit; width: 100%;
+  }
+  .press .big { font-size: 52px; }
+  .press .cap { font-size: 13px; color: #9fb8d8; max-width: 520px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="pbar">
+    <img src="captain-rick-in-the-chair-small.jpg" alt="Captain Rick">
+    <div>
+      <div class="t">&#127916; CAPTAIN RICK'S PLAYER — ISS LIVE VIEW</div>
+      <div class="s">NASA's live view from the station, looking over at Earth. One tap on the toolbar button brought you here — this is the whole display.</div>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <button class="press" id="press">
+      <div class="big">&#9654;&#65038;</div>
+      <div><b style="font-size:19px">OPEN THE LIVE VIEW</b></div>
+      <div class="cap">The stream starts in our player the moment you press — NASA's own live
+      High-Definition Views from the International Space Station, straight from NASA's stream.
+      It starts muted, the way browsers require; the stream's own sound controls are in the picture.
+      A black picture is Earth's night side; a blue one is a signal handover.</div>
+    </button>
+  </div>
+</div>
+<script>
+"use strict";
+/* Sound rule, add-on edition: the first tap wakes the speaker and
+   clicks; after that the stream's own sound is NASA's, in the picture. */
+var audioCtx = null, soundOn = true;
+function wake() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function clickSnd() {
+  if (!soundOn) return; wake(); if (!audioCtx) return;
+  try {
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = 660; g.gain.value = 0.04;
+    o.connect(g); g.connect(audioCtx.destination);
+    var t = audioCtx.currentTime;
+    g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.start(t); o.stop(t + 0.07);
+  } catch (e) {}
+}
+document.getElementById("press").addEventListener("click", function () {
+  clickSnd();
+  var stage = document.getElementById("stage");
+  stage.innerHTML = "";
+  var f = document.createElement("iframe");
+  f.src = "https://www.youtube.com/embed/1NnJYU17ulc?autoplay=1&mute=1&rel=0";
+  f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+  f.setAttribute("allowfullscreen", "allowfullscreen");
+  f.title = "NASA live HD views from the International Space Station";
+  stage.appendChild(f);
+});
+</script>
+</body>
+</html>

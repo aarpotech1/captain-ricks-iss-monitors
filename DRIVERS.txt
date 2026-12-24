@@ -1,0 +1,120 @@
+CAPTAIN RICK'S ISS MONITORS — DRIVER MANIFEST
+=============================================
+The Captain's order: "You gotta get all the drivers for that."
+Every driver the Monitors need, on each platform, is named below —
+what it drives, and where it comes from. Official channels only.
+
+HOW DRIVERS RIDE WITH THIS PROGRAM — THE FLEET DOCTRINE
+--------------------------------------------------------
+Her drivers are held BY LINK in the fleet's driver link library:
+each entry below names the driver and cites its official channel.
+Nothing heavy is packed aboard (she is under a megabyte — links,
+not stored data). Where a driver is the operating system's or the
+browser's own, the link points at its maker's official home, and
+the program simply uses it through the standard doors. No driver
+is ever fetched from a third-party mirror, a driver-pack site, or
+anywhere unofficial — ever.
+
+THE MANIFEST
+------------
+1. THE ESSENCE VIDEO PLAYER (Captain Rick's Player)
+   Drives: the LIVE FEED window and the toolbar button's display —
+   the frame, the chrome, and the controls the stream rides in.
+   Source: the house — Aarpotech's own player machinery (the
+   Essence / Aarpotech Player line), installed with this program.
+   Official channel: this package, and the house shelf at
+   github.com/aarpotech1 (private).
+   Note, honestly: NASA publishes the station's live video only
+   through NASA's own stream, so the video itself is delivered by
+   NASA's official stream inside our player's frame. The frame is
+   ours; the picture and its sound are NASA's. Nothing is
+   re-streamed and nothing is stored.
+
+2. NASA'S STREAM DELIVERY (the video's own road in)
+   Drives: the live pictures themselves — NASA's two official ISS
+   streams (HD Earth Views; Live Video from the ISS).
+   Source: NASA, on NASA's own channel and pages.
+   Official channels, by link:
+     https://www.youtube.com/embed/1NnJYU17ulc   (HD views)
+     https://www.youtube.com/embed/-7rurBIgjgw   (station video)
+     https://www.nasa.gov/live/                  (NASA Live)
+     https://plus.nasa.gov/                      (NASA+)
+
+3. SOUND DRIVERS (the device's own audio)
+   Drives: the panel's clicks and blips (the house sound rule) and
+   the feed's sound, through the Web Audio door every modern
+   browser and phone provides. The first tap wakes the speaker —
+   that is the browsers' own rule, and the panel obeys it.
+   Source: the operating system and browser makers' own audio
+   stacks — no separate sound driver is installed by this program,
+   on any platform.
+   Official channels, by link:
+     Windows audio:  https://support.microsoft.com/windows
+     macOS audio:    https://support.apple.com/
+     iPhone/iPad:    https://support.apple.com/iphone
+     Android:        https://support.google.com/android
+     Linux (ALSA/PipeWire): https://www.alsa-project.org/ and
+                     https://pipewire.org/
+
+4. TOUCH SCREEN DRIVERS (phones and tablets)
+   Drives: every tap on the panel — the standard pointer and touch
+   input of the device. The Monitors take touch the way every
+   program does, through the browser's standard touch doors;
+   nothing touch-specific is installed or needed beyond the
+   device's own drivers.
+   Source: the device makers' own touch stacks, updated through
+   the makers' own channels only.
+   Official channels, by link:
+     iPhone/iPad (iOS):  https://support.apple.com/iphone
+     Android:            https://support.google.com/android
+     Windows touch:      https://support.microsoft.com/windows
+     Linux (libinput):   https://wayland.freedesktop.org/libinput/doc/latest/
+
+5. MOUSE / POINTER (desk machines)
+   Drives: the standard pointer — click, hover, and wheel where a
+   window scrolls. The Captain's correction stands: a mouse is
+   accepted as a CONTROLLER, the standard way; nothing
+   mouse-specific is built into the program.
+   Source: the operating system's own pointer drivers (channel
+   links as in entries 3 and 4).
+
+6. VIDEO DECODE (the browser's own codecs)
+   Drives: decoding NASA's stream inside the player frame — the
+   browser's built-in media engine and its licensed codecs.
+   Source: the browser makers' own builds.
+   Official channels, by link:
+     Safari:  https://www.apple.com/safari/
+     Chrome:  https://www.google.com/chrome/
+     Firefox: https://www.mozilla.org/firefox/
+     Edge:    https://www.microsoft.com/edge/
+
+7. MAP TILE DELIVERY
+   Drives: the live map's ground — OpenStreetMap tiles, drawn
+   live into the position window's chart. Tiles come over the
+   wire when she runs; none are stored aboard.
+   Source: the OpenStreetMap Foundation's tile service.
+   Official channel, by link: https://tile.openstreetmap.org/
+   (Attribution rides on the map's face: "OpenStreetMap
+   contributors." If tiles can't be reached, the program's own
+   graticule chart stands underneath — the track still draws.)
+
+8. LIVE DATA ROADS (not drivers, but named so the set is whole)
+   Position:  https://api.wheretheiss.at/v1/satellites/25544
+   Elements:  https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE
+   Crew:      http://api.open-notify.org/astros.json
+   All free, all keyless, all read live at run time.
+
+9. THE PYTHON RUNTIME (the core's engine)
+   Drives: the program's core — the live report, the pass math,
+   and the panel server.
+   Source: the Python Software Foundation.
+   Official channel, by link: https://www.python.org/downloads/
+   (Standard library only — the core installs nothing else.)
+
+WHAT IS *NOT* A DRIVER HERE
+---------------------------
+No kernel drivers, no hardware dongles, no system files are
+installed or replaced by this program on any platform. If a
+machine's own sound, touch, or video driver is broken, that is
+the maker's channel above — the Monitors name the road; they do
+not pretend to pave it.
