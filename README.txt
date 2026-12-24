@@ -94,9 +94,15 @@ Michigan (42.6915, -84.5484) — the Captain's ground, as shipped.
 
 A free cookie rides in every package from this house — the Captain's gift, an open invitation. It is offered, never forced: ACCEPT ALL COOKIES takes it, REJECT ALL COOKIES leaves it. See COOKIE-CONSENT.txt.
 
-
 ----------------------------------------------------------------
 FINE PRINT
 ----------------------------------------------------------------
+        ******************************************
+        *      AARPOTECH · SEAL OF INTEGRITY      *
+        ******************************************
+        True words in the papers. Honest counts
+        on the bench. Nothing forced on anybody.
+
 Everything we sell is a program that we package.
-FCC COMPLIANT: This program transmits nothing and emits no radio signal of its own -- it only reads published data and the station's own NASA streams by link.
+
+FCC NOTICE — RECEIVE-ONLY SOFTWARE. This program is software only. It contains no radio transmitter and no radio receiver, it emits no radio-frequency energy, and it is not a radio frequency device under 47 CFR 2.801 or 47 CFR Part 15; no FCC equipment authorization is required for this software, none is held for it, and AARPOTECH claims no FCC certification, approval, or endorsement for it. The program reads data published for the public (such as USGS and NASA feeds) and plays, by link, the streams that licensed stations publish for the public, over your own device's internet connection; the stations — not this program — hold the FCC licenses for their transmissions. Any radio hardware you use with this program (your telephone, or a receiver or antenna you supply) is the equipment of its own manufacturer, which is responsible for that hardware's compliance with Part 15 of the FCC Rules; the maker of this software is not the manufacturer of your hardware. Operation of any radio frequency device is subject to the condition that it must not cause harmful interference (47 CFR 15.5). This software is not designed or marketed to receive cellular telephone frequencies, and it must not be used to intercept private communications (47 CFR 15.9 and 15.121; 18 U.S.C. 2511; 47 U.S.C. 605).
