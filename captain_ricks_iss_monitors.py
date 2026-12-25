@@ -13,8 +13,11 @@ dressed as live:
 * LIVE FEED — NASA's own live video from the station, through NASA's
   official links only, carried in Captain Rick's own player frame.
   The panel holds that window; this core names the links.
-* CREW ABOARD — who is on the station right now, from the free
-  Open Notify crew service, named as the source reports.
+* CREW ABOARD — who is on the station right now, from Launch
+  Library's free HTTPS ISS expedition roster, named as the source
+  reports. If that roster cannot be reached, a second HTTPS crew
+  list is tried; if neither answers, the program says so and
+  prints no names.
 * PASSES OVER HOME — the station's coming passes over home, computed
   by this program from CelesTrak's TLE with real orbital math (an
   SGP4 propagator written for this program), times in America/Detroit.
@@ -43,8 +46,12 @@ from datetime import datetime, timedelta, timezone
 # ---------------------------------------------------------------- sources
 POSITION_URL = "https://api.wheretheiss.at/v1/satellites/25544"
 POSITION_CHECK_URL = "http://api.open-notify.org/iss-now.json"
-CREW_URL = "http://api.open-notify.org/astros.json"
-CREW_URL_HTTPS = "https://api.open-notify.org/astros.json"
+# Crew: Launch Library's ISS station roster (HTTPS, CORS *), with a
+# second HTTPS people-in-space list if the first cannot be reached.
+# Open Notify is not used: its crew list is stale and HTTPS fails.
+CREW_URL = "https://ll.thespacedevs.com/2.2.0/spacestation/4/?format=json"
+CREW_URL_FALLBACK = "https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json"
+CREW_STALE_AFTER_S = 45 * 24 * 3600
 TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
 
 NASA_LIVE_PAGE = "https://www.nasa.gov/live/"
@@ -54,6 +61,8 @@ NASA_SPOT_THE_STATION = "https://www.nasa.gov/spot-the-station/"
 # NASA's two official live streams, on NASA's own YouTube channel.
 NASA_STREAM_EARTH = "https://www.youtube.com/embed/1NnJYU17ulc"    # HD views (Harmony camera)
 NASA_STREAM_STATION = "https://www.youtube.com/embed/-7rurBIgjgw"  # live video from the ISS
+NASA_WATCH_EARTH = "https://www.youtube.com/watch?v=1NnJYU17ulc"
+NASA_WATCH_STATION = "https://www.youtube.com/watch?v=-7rurBIgjgw"
 
 # Home: the Captain's ground, Holt/Lansing, Michigan — the same ground
 # the Seismic Detector watches from.
@@ -76,6 +85,16 @@ def fetch_text(url, timeout=30):
 
 def fetch_json(url, timeout=30):
     return json.loads(fetch_text(url, timeout))
+
+
+def fetch_https_json(url, timeout=20):
+    """GET JSON over HTTPS only. Returns (data, headers)."""
+    if not url.startswith("https://"):
+        raise ValueError("crew reads use HTTPS only")
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        headers = {k.lower(): v for k, v in r.headers.items()}
+        return json.loads(r.read().decode("utf-8", "replace")), headers
 
 
 # ---------------------------------------------------------------- live reads
@@ -110,16 +129,82 @@ def live_position_check():
         return None
 
 
+def _parse_http_date(value):
+    if not value:
+        return None
+    try:
+        from email.utils import parsedate_to_datetime
+        dt = parsedate_to_datetime(value)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def _crew_from_launch_library(d):
+    people = []
+    expedition = None
+    started = None
+    for exp in d.get("active_expeditions") or []:
+        expedition = exp.get("name") or expedition
+        started = exp.get("start") or started
+        for member in exp.get("crew") or []:
+            ast = member.get("astronaut") or {}
+            name = (ast.get("name") or "").strip()
+            if name and name not in people:
+                people.append(name)
+    return people, expedition, started
+
+
+def _crew_from_people_in_space(d):
+    people = []
+    for person in d.get("people") or []:
+        if person.get("iss") is True:
+            name = (person.get("name") or "").strip()
+            if name and name not in people:
+                people.append(name)
+    expedition = d.get("iss_expedition")
+    if expedition is not None:
+        expedition = f"Expedition {expedition}"
+    return people, expedition, None
+
+
 def live_crew():
-    """Who is aboard, from Open Notify's crew service — the names as
-    the source reports them, ISS crew only. None if unreachable."""
-    for url in (CREW_URL, CREW_URL_HTTPS):
+    """Who is aboard the ISS, from HTTPS crew sources. Names as the
+    source reports them. None if every source is unreachable or the
+    fallback list is too old to print as a live reading."""
+    read_at = datetime.now(timezone.utc)
+    attempts = (
+        (CREW_URL, "Launch Library ISS expedition roster (live HTTPS read)",
+         _crew_from_launch_library, False),
+        (CREW_URL_FALLBACK, "International Space Station APIs people-in-space list (HTTPS read)",
+         _crew_from_people_in_space, True),
+    )
+    for url, source, parser, check_stale in attempts:
         try:
-            d = fetch_json(url, timeout=20)
-            people = [p["name"] for p in d.get("people", []) if p.get("craft") == "ISS"]
-            if people:
-                return {"crew": people, "count": len(people),
-                        "source": "Open Notify crew service (live read)"}
+            data, headers = fetch_https_json(url, timeout=20)
+            people, expedition, _started = parser(data)
+            if not people:
+                continue
+            updated = _parse_http_date(headers.get("last-modified"))
+            if check_stale and updated is not None:
+                age = (read_at - updated).total_seconds()
+                if age > CREW_STALE_AFTER_S:
+                    continue
+            result = {
+                "ok": True,
+                "crew": people,
+                "count": len(people),
+                "source": source,
+                "source_url": url,
+                "read_at": read_at.isoformat(),
+            }
+            if expedition:
+                result["expedition"] = expedition
+            if updated is not None:
+                result["source_updated"] = updated.isoformat()
+            return result
         except Exception:
             continue
     return None
@@ -406,11 +491,15 @@ def report():
         out.append(f"OWN MATH: TLE could not be read ({ex}) — passes not computed.")
     crew = live_crew()
     if crew:
-        out.append(f"CREW ABOARD ({crew['source']}): {crew['count']} aboard")
+        extra = f", {crew['expedition']}" if crew.get("expedition") else ""
+        out.append(f"CREW ABOARD ({crew['source']}{extra}): {crew['count']} aboard")
+        out.append(f"  read at {crew['read_at']}")
+        if crew.get("source_updated"):
+            out.append(f"  source last updated {crew['source_updated']}")
         for name in crew["crew"]:
             out.append(f"  - {name}")
     else:
-        out.append("CREW ABOARD: the crew service could not be reached — no names printed.")
+        out.append("CREW ABOARD: the HTTPS crew sources could not be reached — no names printed.")
     if tle is not None:
         ps = compute_passes(tle, hours=72, min_peak_el=10.0)
         out.append(f"PASSES OVER HOME (computed from the TLE; peak 10 deg or better; next 72 h): {len(ps)}")
@@ -418,7 +507,8 @@ def report():
             out.append(f"  rise {detroit_str(p['rise'])} -> peak {p['peak_el']:.0f} deg at "
                        f"{detroit_str(p['peak_time'])} -> set {detroit_str(p['set'])}")
     out.append(f"LIVE FEED: NASA's own streams — {NASA_STREAM_EARTH} (HD views) / "
-               f"{NASA_STREAM_STATION} (station video); doors: {NASA_LIVE_PAGE}")
+               f"{NASA_STREAM_STATION} (station video); watch: {NASA_WATCH_EARTH} / "
+               f"{NASA_WATCH_STATION}; doors: {NASA_LIVE_PAGE}")
     return "\n".join(out)
 
 
@@ -457,7 +547,10 @@ def serve():
                     self._send(200, json.dumps(pos), "application/json")
                 elif self.path == "/api/crew":
                     crew = live_crew()
-                    self._send(200, json.dumps(crew or {"ok": False}), "application/json")
+                    if crew is None:
+                        crew = {"ok": False, "read_at": datetime.now(timezone.utc).isoformat(),
+                                "error": "HTTPS crew sources could not be reached"}
+                    self._send(200, json.dumps(crew), "application/json")
                 elif self.path == "/api/passes":
                     tle = fetch_tle()
                     ps = compute_passes(tle, hours=72, min_peak_el=10.0)

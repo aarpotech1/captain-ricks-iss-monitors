@@ -25,9 +25,12 @@ THE MONITORS
   player frame): the HD Earth Views stream and the Station Video
   stream, with their sound, plus the gathered doors out to
   NASA Live, NASA+, NASA's station page, and Spot the Station.
-* CREW ABOARD — who is on the station right now, read live from
-  the free Open Notify crew service, names exactly as the source
-  reports them.
+* CREW ABOARD — who is on the station right now, read live over
+  HTTPS from Launch Library's ISS expedition roster, names exactly
+  as the source reports them. If that roster can't be reached, a
+  second HTTPS crew list is tried. If neither answers, or the
+  fallback list is too old to print as live, the screen says so,
+  stamps the attempt time, and prints no names.
 * PASSES OVER HOME — the station's coming passes over home,
   computed by this program from CelesTrak's elements with real
   orbital math (an SGP4 propagator written for this program):
