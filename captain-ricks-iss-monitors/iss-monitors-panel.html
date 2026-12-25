@@ -68,6 +68,9 @@
   a.door { display: block; text-decoration: none; color: inherit; background: #12263f; border: 2px solid #2c5a8a; border-radius: 10px; padding: 12px; }
   a.door:hover { border-color: #d8a723; }
   a.door .t { font-weight: 700; } a.door .d { font-size: 12.5px; color: #9fb8d8; }
+  a.fallback { display: block; text-align: center; text-decoration: none; color: inherit; background: #12263f; border: 2px solid #d8a723; border-radius: 10px; padding: 14px 12px; margin: 10px 0 0; font-weight: 700; }
+  a.fallback:hover { background: #1a3454; }
+  a.fallback .d { display: block; font-weight: 400; font-size: 12.5px; color: #9fb8d8; margin-top: 3px; }
   .seg { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
   .seg button { flex: 1; text-align: center; min-width: 140px; }
   .seg button.sel { border-color: #d8a723; background: #1a3454; }
@@ -127,11 +130,13 @@
   <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">LIVE FEED</div><div class="sub">NASA's own streams</div></header>
   <div class="body">
     <div class="player">
-      <div class="pbar"><span>&#127916; CAPTAIN RICK'S PLAYER</span><span class="small" style="color:#9fb8d8">the Aarpotech Player — the stream is NASA's</span></div>
+      <div class="pbar"><span>&#127916; CAPTAIN RICK'S PLAYER</span><span class="small" style="color:#9fb8d8">the Aarpotech Player — the stream is NASA's</span><a id="feedOpenLiveBar" href="https://www.youtube.com/watch?v=1NnJYU17ulc" target="_blank" rel="noopener" class="small" style="color:#ffd75e;font-weight:700;text-decoration:none">OPEN LIVE STREAM ON NASA / YOUTUBE &#8599;</a></div>
       <div class="stage" id="playerStage">
         <div class="pressplay" id="pressPlay"><div class="big">&#9654;&#65038;</div><div><b>OPEN THE LIVE FEED</b></div><div class="small">Pressing play loads NASA's official live stream inside our player.<br>The stream carries its own sound — its controls are in the picture.</div></div>
       </div>
     </div>
+    <a class="fallback" id="feedOpenLive" href="https://www.youtube.com/watch?v=1NnJYU17ulc" target="_blank" rel="noopener">OPEN LIVE STREAM ON NASA / YOUTUBE &#8599;<span class="d">One click opens NASA's current live stream on YouTube if this browser or network blocks the embedded player. NASA Live is also at nasa.gov/live.</span></a>
+    <div class="honest" id="feedEmbedNote" style="display:none"></div>
     <div class="seg">
       <button id="feedEarth" class="sel"><span class="t" style="font-size:15px">HD EARTH VIEWS</span><span class="d">The Harmony module camera, looking at Earth.</span></button>
       <button id="feedStation"><span class="t" style="font-size:15px">STATION VIDEO</span><span class="d">Live video from the station, inside views when the crew is on duty.</span></button>
@@ -155,7 +160,7 @@
     <div class="tile"><div class="k">Read at</div><div class="v" id="crewWhen" style="font-size:14px">—</div></div></div>
     <ul class="crew" id="crewList"></ul>
     <div class="meter"><div class="lab"><span><span class="lamp" id="crewLamp"></span>Crew monitor load</span><span id="crewMeterVal">standing by</span></div><div class="track"><div class="fill" id="crewMeterFill"></div></div></div>
-    <div class="honest"><b>LIVE:</b> the crew list is read live from the free Open Notify crew service, and the names are printed exactly as that source reports them. If the service can't be reached, this screen says so and prints no names.</div>
+    <div class="honest" id="crewNote"><b>LIVE:</b> the crew list is read live over HTTPS from Launch Library's International Space Station expedition roster, and the names are printed exactly as that source reports them. If that roster can't be reached, a second HTTPS crew list is tried. If neither can be reached, or the fallback list is too old to print as live, this screen says so, stamps the attempt time, and prints no names.</div>
     <button id="crewRefresh" style="width:100%;text-align:center;font-weight:700">READ THE CREW NOW</button>
   </div>
 </section>
@@ -188,7 +193,7 @@
   <header class="bar"><button class="back" data-go="index">&#8592; INDEX</button><div class="ttl">ABOUT</div><div class="sub">the plain facts</div></header>
   <div class="body">
     <p class="txt"><b>Captain Rick's International Space Station Monitors</b>, by AARPOTECH. A bank of monitors that watch the station with real, live, free data — no keys, nothing paid, nothing stored up and dressed as live.</p>
-    <p class="txt"><b>Her sources, all free:</b> position — wheretheiss.at; orbital elements — CelesTrak; crew — Open Notify; map tiles — OpenStreetMap contributors; the live feed — NASA's official streams and NASA's own pages, through NASA's own links only.</p>
+    <p class="txt"><b>Her sources, all free:</b> position — wheretheiss.at; orbital elements — CelesTrak; crew — Launch Library's HTTPS ISS expedition roster, with a second HTTPS people-in-space list if that roster can't be reached; map tiles — OpenStreetMap contributors; the live feed — NASA's official streams and NASA's own pages, through NASA's own links only.</p>
     <p class="txt"><b>Her player:</b> the feed plays in Captain Rick's Player, the house player frame. NASA publishes the station's live video only through their own stream, so the video itself rides inside our player's frame straight from NASA — we frame it, we never re-stream it, and this screen says so.</p>
     <p class="txt"><b>Her drivers</b> are named in DRIVERS.txt in the package — every driver she needs, its source, and what it drives, held by link in the fleet's driver link library. She accepts the standard controllers — touch on a phone, a connected mouse on a desk machine — the way any program does; nothing extra is built in for either.</p>
     <p class="txt"><b>Price: $0.99.</b> Under the AARPOTECH Attribution License (LICENSE.txt). Updates are free and automatic.</p>
@@ -200,20 +205,25 @@
 "use strict";
 /* ================= helpers ================= */
 function el(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 function fetchText(url, cb, errcb) {
   var x = new XMLHttpRequest();
   x.open("GET", url, true);
+  x.timeout = 20000;
   x.onreadystatechange = function () {
     if (x.readyState === 4) {
-      if (x.status >= 200 && x.status < 300) cb(x.responseText);
+      if (x.status >= 200 && x.status < 300) cb(x.responseText, x);
       else if (errcb) errcb(x.status);
     }
   };
   x.onerror = function () { if (errcb) errcb(0); };
+  x.ontimeout = function () { if (errcb) errcb(0); };
   x.send(null);
 }
 function fetchJSON(url, cb, errcb) {
-  fetchText(url, function (t) { try { cb(JSON.parse(t)); } catch (e) { if (errcb) errcb(-1); } }, errcb);
+  fetchText(url, function (t, xhr) { try { cb(JSON.parse(t), xhr); } catch (e) { if (errcb) errcb(-1); } }, errcb);
 }
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -538,54 +548,194 @@ function startPosition() { readPosition(); timers.pos = setInterval(readPosition
 
 /* ================= LIVE FEED (our player frame, NASA's streams) ================= */
 var feedWhich = "earth";
+var FEED_EMBED = {
+  earth: "https://www.youtube.com/embed/1NnJYU17ulc?autoplay=1&mute=1&rel=0",
+  station: "https://www.youtube.com/embed/-7rurBIgjgw?autoplay=1&mute=1&rel=0"
+};
+var FEED_WATCH = {
+  earth: "https://www.youtube.com/watch?v=1NnJYU17ulc",
+  station: "https://www.youtube.com/watch?v=-7rurBIgjgw"
+};
+var FEED_ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+function syncFeedFallback() {
+  var href = FEED_WATCH[feedWhich] || FEED_WATCH.earth;
+  var a = el("feedOpenLive"), b = el("feedOpenLiveBar");
+  if (a) a.href = href;
+  if (b) b.href = href;
+}
+function showFeedEmbedNote(msg) {
+  var note = el("feedEmbedNote");
+  if (!note) return;
+  note.style.display = "block";
+  note.innerHTML = msg;
+}
+function hideFeedEmbedNote() {
+  var note = el("feedEmbedNote");
+  if (!note) return;
+  note.style.display = "none";
+  note.innerHTML = "";
+}
 function loadFeed() {
   var stage = el("playerStage");
-  var src = feedWhich === "earth"
-    ? "https://www.youtube.com/embed/1NnJYU17ulc?autoplay=1&mute=1&rel=0"
-    : "https://www.youtube.com/embed/-7rurBIgjgw?autoplay=1&mute=1&rel=0";
+  var src = FEED_EMBED[feedWhich] || FEED_EMBED.earth;
+  syncFeedFallback();
+  hideFeedEmbedNote();
   stage.innerHTML = "";
   var f = document.createElement("iframe");
-  f.src = src; f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+  f.src = src;
+  f.setAttribute("allow", FEED_ALLOW);
+  f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   f.setAttribute("allowfullscreen", "allowfullscreen");
-  f.title = "NASA live stream";
+  f.setAttribute("title", feedWhich === "earth"
+    ? "Live High-Definition Views from the International Space Station (Official NASA Stream)"
+    : "Live Video from the International Space Station (Official NASA Stream)");
+  var loaded = false;
+  f.onload = function () {
+    loaded = true;
+    setMeter("feed", 30, "stream loaded in our player — NASA's picture, NASA's sound");
+  };
+  f.onerror = function () {
+    setMeter("feed", 80, "embedded playback blocked — use the NASA / YouTube door");
+    showFeedEmbedNote("<b>EMBED BLOCKED:</b> this browser or network would not load NASA's stream inside the player. Use <b>OPEN LIVE STREAM ON NASA / YOUTUBE</b> — one click opens the same official stream.");
+  };
   stage.appendChild(f);
-  setMeter("feed", 30, "stream loaded in our player — NASA's picture, NASA's sound");
+  setMeter("feed", 40, "loading NASA's stream in our player…");
   dataSnd();
+  setTimeout(function () {
+    if (!loaded && current === "feed") {
+      setMeter("feed", 70, "embed did not confirm — NASA / YouTube door stands ready");
+      showFeedEmbedNote("<b>IF THE PICTURE STAYS DARK:</b> some browsers and networks block embedded YouTube playback. The stream itself is still NASA's — press <b>OPEN LIVE STREAM ON NASA / YOUTUBE</b> to watch it on NASA's channel.");
+    }
+  }, 8000);
 }
 el("pressPlay").addEventListener("click", function () { clickSnd(); loadFeed(); });
-el("feedEarth").addEventListener("click", function () { clickSnd(); feedWhich = "earth"; el("feedEarth").className = "sel"; el("feedStation").className = ""; if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
-el("feedStation").addEventListener("click", function () { clickSnd(); feedWhich = "station"; el("feedStation").className = "sel"; el("feedEarth").className = ""; if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
+el("feedEarth").addEventListener("click", function () { clickSnd(); feedWhich = "earth"; el("feedEarth").className = "sel"; el("feedStation").className = ""; syncFeedFallback(); if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
+el("feedStation").addEventListener("click", function () { clickSnd(); feedWhich = "station"; el("feedStation").className = "sel"; el("feedEarth").className = ""; syncFeedFallback(); if (el("playerStage").getElementsByTagName("iframe").length) loadFeed(); });
+el("feedOpenLive").addEventListener("click", function () { clickSnd(); });
+el("feedOpenLiveBar").addEventListener("click", function () { clickSnd(); });
 
 /* ================= CREW ================= */
-function renderCrew(d) {
-  var people = [], i;
-  for (i = 0; i < d.people.length; i++) if (d.people[i].craft === "ISS") people.push(d.people[i].name);
+var CREW_LL = "https://ll.thespacedevs.com/2.2.0/spacestation/4/?format=json";
+var CREW_FALLBACK = "https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json";
+var CREW_STALE_MS = 45 * 24 * 3600 * 1000;
+function crewStamp(when) {
+  try { return (when ? new Date(when) : new Date()).toLocaleString(); }
+  catch (e) { return new Date().toLocaleString(); }
+}
+function parseHttpDate(xhr) {
+  if (!xhr || !xhr.getResponseHeader) return null;
+  var raw = null;
+  try { raw = xhr.getResponseHeader("Last-Modified"); } catch (e) { raw = null; }
+  if (!raw) return null;
+  var ms = Date.parse(raw);
+  return isNaN(ms) ? null : ms;
+}
+function crewFromCore(d) {
+  if (!d || !d.crew || !d.crew.length) return null;
+  return {
+    names: d.crew.slice(),
+    source: d.source || "the program core's HTTPS crew read",
+    expedition: d.expedition || "",
+    read_at: d.read_at || new Date().toISOString(),
+    source_updated: d.source_updated || ""
+  };
+}
+function crewFromLaunchLibrary(d) {
+  if (!d || !d.active_expeditions) return null;
+  var names = [], expedition = "", i, j, exp, member, ast, name;
+  for (i = 0; i < d.active_expeditions.length; i++) {
+    exp = d.active_expeditions[i];
+    if (exp && exp.name) expedition = exp.name;
+    var crew = (exp && exp.crew) || [];
+    for (j = 0; j < crew.length; j++) {
+      member = crew[j] || {};
+      ast = member.astronaut || {};
+      name = (ast.name || "").replace(/^\s+|\s+$/g, "");
+      if (name && names.indexOf(name) < 0) names.push(name);
+    }
+  }
+  if (!names.length) return null;
+  return {
+    names: names,
+    source: "Launch Library ISS expedition roster (live HTTPS read)",
+    expedition: expedition,
+    read_at: new Date().toISOString(),
+    source_updated: ""
+  };
+}
+function crewFromPeopleInSpace(d, xhr) {
+  if (!d || !d.people) return null;
+  var names = [], i, p, name;
+  for (i = 0; i < d.people.length; i++) {
+    p = d.people[i] || {};
+    if (p.iss === true) {
+      name = (p.name || "").replace(/^\s+|\s+$/g, "");
+      if (name && names.indexOf(name) < 0) names.push(name);
+    }
+  }
+  if (!names.length) return null;
+  var updatedMs = parseHttpDate(xhr);
+  if (updatedMs && (Date.now() - updatedMs) > CREW_STALE_MS) return { stale: true, source_updated: new Date(updatedMs).toISOString() };
+  return {
+    names: names,
+    source: "International Space Station APIs people-in-space list (HTTPS read)",
+    expedition: d.iss_expedition ? ("Expedition " + d.iss_expedition) : "",
+    read_at: new Date().toISOString(),
+    source_updated: updatedMs ? new Date(updatedMs).toISOString() : ""
+  };
+}
+function renderCrew(info) {
+  var people = info.names, i, html = "";
   el("crewCount").innerHTML = people.length + " <small>aboard</small>";
-  el("crewWhen").textContent = new Date().toLocaleTimeString();
-  var html = "";
-  for (i = 0; i < people.length; i++) html += "<li>&#128105;&#8205;&#128640; " + people[i] + "</li>";
+  el("crewWhen").textContent = crewStamp(info.read_at);
+  for (i = 0; i < people.length; i++) html += "<li>&#128105;&#8205;&#128640; " + esc(people[i]) + "</li>";
   el("crewList").innerHTML = html;
-  setMeter("crew", 22, "live read — " + people.length + " names as the source reports");
+  var label = "live HTTPS read — " + people.length + " names as the source reports";
+  if (info.expedition) label = info.expedition + " — " + label;
+  setMeter("crew", 22, label);
+  var note = "<b>LIVE:</b> crew read at " + crewStamp(info.read_at) + " from " + info.source + ".";
+  if (info.expedition) note += " Roster: " + info.expedition + ".";
+  if (info.source_updated) note += " Source last updated " + crewStamp(info.source_updated) + ".";
+  note += " Names are printed exactly as that source reports them. If a later read fails, this screen clears the list and prints no names.";
+  el("crewNote").innerHTML = note;
   dataSnd();
 }
-function crewFail() {
-  setMeter("crew", 90, "the crew service could not be reached");
-  el("crewList").innerHTML = "<li class='err'>The crew service (Open Notify) could not be reached just now — no names printed. She never guesses a crew.</li>";
+function crewFail(reason) {
+  var when = crewStamp();
+  setMeter("crew", 90, "the HTTPS crew sources could not be reached");
+  el("crewList").innerHTML = "<li class='err'>" + (reason || "The HTTPS crew sources could not be reached")
+    + " at " + when + " — no names printed. She never guesses a crew, and she never keeps an old list on the glass.</li>";
   el("crewCount").textContent = "—";
+  el("crewWhen").textContent = when;
+  el("crewNote").innerHTML = "<b>NOT READ:</b> no live HTTPS crew list answered at " + when
+    + ". Attribution: Launch Library ISS station roster, then the people-in-space HTTPS fallback. Nothing stale is shown in their place.";
+}
+function readCrewFallback() {
+  fetchJSON(CREW_FALLBACK, function (d, xhr) {
+    var info = crewFromPeopleInSpace(d, xhr);
+    if (info && info.stale) {
+      crewFail("The fallback crew list is too old to print as live (source last updated " + crewStamp(info.source_updated) + ")");
+    } else if (info) renderCrew(info);
+    else crewFail("The HTTPS crew sources could not be reached");
+  }, function () { crewFail("The HTTPS crew sources could not be reached"); });
+}
+function readCrewDirect() {
+  fetchJSON(CREW_LL, function (d) {
+    var info = crewFromLaunchLibrary(d);
+    if (info) renderCrew(info);
+    else readCrewFallback();
+  }, function () { readCrewFallback(); });
 }
 function readCrew() {
   setMeter("crew", 55, "reading…");
+  el("crewList").innerHTML = "";
+  el("crewCount").textContent = "—";
+  el("crewWhen").textContent = "reading…";
   fetchJSON("/api/crew", function (d) {
-    if (d && d.crew) {
-      var dd = { people: [] }, i;
-      for (i = 0; i < d.crew.length; i++) dd.people.push({ craft: "ISS", name: d.crew[i] });
-      renderCrew(dd);
-    } else crewFail();
-  }, function () {
-    fetchJSON("https://api.open-notify.org/astros.json", renderCrew, function () {
-      fetchJSON("http://api.open-notify.org/astros.json", renderCrew, crewFail);
-    });
-  });
+    var info = crewFromCore(d);
+    if (info) renderCrew(info);
+    else readCrewDirect();
+  }, function () { readCrewDirect(); });
 }
 el("crewRefresh").addEventListener("click", function () { clickSnd(); readCrew(); });
 

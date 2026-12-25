@@ -13,9 +13,15 @@ THE MAKERS
 DATA AND STREAMS — NAMED WITH THANKS
   wheretheiss.at — the live position read her own propagator is
   checked against.
+  Launch Library (The Space Devs) — the HTTPS ISS expedition
+  roster the crew monitor reads.
+  International Space Station APIs (corquaid) — the HTTPS
+  people-in-space fallback list, used only if Launch Library
+  cannot be reached.
   NASA — the station's two official live streams, played by link
   inside Captain Rick's Player; NASA publishes the video, she only
-  frames it.
+  frames it. CelesTrak — the free orbital elements her own pass
+  math runs on. OpenStreetMap contributors — the live map tiles.
 
 LANGUAGES & PLATFORMS — THANKED BY NAME
   Python — the Python Software Foundation and the Python community

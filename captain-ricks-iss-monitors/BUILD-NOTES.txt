@@ -136,3 +136,17 @@ install.py placed all 19 files into a scratch folder, every one
 SHA-256-verified against its source; the installed core passed
 its self-test there; uninstall.py removed exactly the record's
 list and named what it left (nothing of its own).
+
+CREW AND FEED — DECEMBER 25, 2026
+---------------------------------
+Open Notify's crew list was still answering on HTTP with a stale
+ISS roster (Expedition 71/72 names) and HTTPS to that host failed.
+The crew monitor now reads Launch Library's HTTPS ISS station
+roster (Expedition 75 at this check: seven aboard), with the
+people-in-space HTTPS list as fallback. HTTP fallback is gone.
+A failed or stale read prints no names and stamps the attempt.
+NASA's two official YouTube streams were re-checked live:
+1NnJYU17ulc (HD Earth views) and -7rurBIgjgw (station video).
+Embeds now carry YouTube's current allow and referrerpolicy
+attributes, plus a one-click door to the same stream on
+NASA / YouTube if a browser or network blocks the iframe.
